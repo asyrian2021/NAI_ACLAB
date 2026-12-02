@@ -27,6 +27,7 @@ import app as engine
 import explore
 
 WEB_DIR = APP_DIR / "web"
+mimetypes.add_type("image/webp", ".webp")
 LOCAL_API_TOKEN = secrets.token_urlsafe(32)
 STATE_LOCK = threading.RLock()
 EXPLORE_LOCK = threading.RLock()
@@ -167,9 +168,10 @@ def run_explore(job_id, state, campaign_id, tasks):
         current = explore_cell(state, task, campaign)
         # Genes keep their stored order: no shuffle while searching.
         prompt, negative, artists = build_prompt(current, artists_override=engine.genes_to_artists(genome.genes))
-        path = out_dir / f"image_{progress + 1:04}.png"
         settings = deepcopy(current.api)
         settings.seed = task["seed"]
+        ext = "png" if settings.mock_mode else "webp"
+        path = out_dir / f"image_{progress + 1:04}.{ext}"
         trial_id = uuid.uuid4().hex[:12]
         item = {"path": output_ref(str(path)), "artists": artists, "prompt": prompt, "negative_prompt": negative,
                 "preset": current.generation.preset, "scene_name": task["scene"], "seed": settings.seed,
@@ -239,10 +241,11 @@ def run_job(job_id, state, batting=False, sweep=None, explore=None):
                 prompt, negative, artists = source['prompt'], source['negative_prompt'], deepcopy(source.get('artists', []))
             else:
                 prompt, negative, artists = build_prompt(current)
-            path = out_dir / f"image_{progress + 1:04}.png"
             settings = deepcopy(current.api)
             if settings.seed < 0:
                 settings.seed = secrets.randbelow(2**32)
+            ext = "png" if settings.mock_mode else "webp"
+            path = out_dir / f"image_{progress + 1:04}.{ext}"
             item = {"path": output_ref(str(path)), "artists": artists, "prompt": prompt, "negative_prompt": negative,
                     "preset": current.generation.preset, "scene_name": current.generation.preset if sweep else scene_name,
                     "seed": settings.seed, "width": settings.width, "height": settings.height,

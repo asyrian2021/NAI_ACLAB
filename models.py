@@ -39,6 +39,7 @@ class PromptPreset:
     name: str = "새 프리셋"
     base_prompt: str = ""
     characters: list[Character] = field(default_factory=list)
+    base_negative: str = ""
 
 
 @dataclass
@@ -174,7 +175,7 @@ def migrate_data(original: dict) -> dict:
         names.add(unique)
         b, c = bases.get(base, {}), chars.get(character, {})
         prompts, negatives = c.get("prompts", []), c.get("negatives", [])
-        presets.append({"name": unique, "base_prompt": b.get("prompt", ""), "characters": [
+        presets.append({"name": unique, "base_prompt": b.get("prompt", ""), "base_negative": "", "characters": [
             {"prompt": prompts[i] if i < len(prompts) else "", "negative": negatives[i] if i < len(negatives) else ""}
             for i in range(max(len(prompts), len(negatives)))
         ]})

@@ -20,13 +20,65 @@ class PromptTests(unittest.TestCase):
 
     def test_prompt_order_and_negative_slots_match_payload(self):
         state=self.state()
+        state.prompt_presets[0].base_negative='preset neg'
         artist={'tag':'artist:test','weight':1.2,'prompt':'1.2::artist:test ::'}
         prompt,negative,_=build_prompt(state,[artist])
         self.assertEqual(prompt,'base, 1.2::artist:test ::, quality | one | two')
-        self.assertEqual(negative,'common |  | negative two')
+        self.assertEqual(negative,'common, preset neg |  | negative two')
         payload=NovelAIClient(ApiSettings()).build_payload(prompt,negative,seed=7)
-        self.assertEqual(payload['parameters']['uc'],negative)
-        self.assertEqual(payload['parameters']['v4_prompt']['caption']['base_caption'],prompt)
+        self.assertEqual(payload['input'],'base, 1.2::artist:test ::, quality')
+        self.assertEqual(payload['action'],'generate')
+        self.assertTrue(payload['use_new_shared_trial'])
+        params=payload['parameters']
+        self.assertEqual(params['params_version'],4)
+        self.assertEqual(params['seed'],7)
+        self.assertEqual(params['image_format'],'webp')
+        self.assertEqual(params['negative_prompt'],'common, preset neg')
+        self.assertEqual(params['ucPresetId'],'none')
+        self.assertEqual(params['qualityPresetId'],'none')
+        self.assertEqual(params['tag_hint_qt'],0)
+        self.assertEqual(params['tag_hint_uc_preset'],0)
+        self.assertTrue(params['straight_alpha'])
+        self.assertFalse(params['use_coords'])
+        self.assertFalse(params['legacy_uc'])
+        self.assertTrue(params['prefer_brownian'])
+        self.assertFalse(params['deliberate_euler_ancestral_bug'])
+        self.assertNotIn('uc',params)
+        self.assertNotIn('request_type',params)
+        self.assertEqual(params['characterPrompts'],[
+            {'prompt':'one','uc':'','center':{'x':0.5,'y':0.5},'enabled':True},
+            {'prompt':'two','uc':'negative two','center':{'x':0.5,'y':0.5},'enabled':True},
+        ])
+        self.assertEqual(params['v4_prompt'],{
+            'caption':{
+                'base_caption':'base, 1.2::artist:test ::, quality',
+                'char_captions':[
+                    {'char_caption':'one','centers':[{'x':0.5,'y':0.5}]},
+                    {'char_caption':'two','centers':[{'x':0.5,'y':0.5}]},
+                ],
+            },
+            'use_coords':False,
+            'use_order':True,
+        })
+        self.assertEqual(params['v4_negative_prompt'],{
+            'caption':{
+                'base_caption':'common, preset neg',
+                'char_captions':[
+                    {'char_caption':'','centers':[{'x':0.5,'y':0.5}]},
+                    {'char_caption':'negative two','centers':[{'x':0.5,'y':0.5}]},
+                ],
+            },
+            'legacy_uc':False,
+        })
+
+    def test_base_negative_appends_to_common_negative_and_handles_empty(self):
+        state=self.state()
+        state.prompt_presets[0].base_negative='scene neg'
+        self.assertEqual(build_prompt(state,[])[1],'common, scene neg |  | negative two')
+        state.negative_prompt=''
+        self.assertEqual(build_prompt(state,[])[1],'scene neg |  | negative two')
+        state.prompt_presets[0].base_negative=''
+        self.assertEqual(build_prompt(state,[])[1],' |  | negative two')
 
     def test_character_only_preserves_empty_base_slot(self):
         state=self.state();state.quality_prompt='';state.prompt_presets[0].base_prompt=''

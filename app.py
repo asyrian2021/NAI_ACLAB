@@ -257,7 +257,10 @@ def write_placeholder_png(path: Path, title: str, width: int = 768, height: int 
 
 
 def character_negative_prompt(common_prompt: str, preset: PromptPreset | None) -> str:
-    parts = [common_prompt.strip()]
+    base_negative = ", ".join(
+        c for c in (common_prompt.strip(), preset.base_negative.strip() if preset else "") if c
+    )
+    parts = [base_negative]
     if preset:
         parts.extend(c.negative.strip() for c in preset.characters if c.prompt.strip())
     while len(parts) > 1 and not parts[-1]:
@@ -350,62 +353,86 @@ class NovelAIClient:
         actual_seed = seed if seed is not None else (
             self.settings.seed if self.settings.seed >= 0 else random.randint(0, 2**32 - 1)
         )
+        prompt_parts = [p.strip() for p in prompt.split(" | ")]
+        base_caption = prompt_parts[0] if prompt_parts else ""
+        char_prompts = prompt_parts[1:]
+
+        neg_parts = [p.strip() for p in negative_prompt.split(" | ")]
+        base_negative = neg_parts[0] if neg_parts else ""
+        char_negatives = neg_parts[1:]
+
+        character_prompts = []
+        v4_char_captions = []
+        v4_neg_char_captions = []
+        for idx, char_prompt in enumerate(char_prompts):
+            char_uc = char_negatives[idx] if idx < len(char_negatives) else ""
+            character_prompts.append({
+                "prompt": char_prompt,
+                "uc": char_uc,
+                "center": {"x": 0.5, "y": 0.5},
+                "enabled": True,
+            })
+            v4_char_captions.append({
+                "char_caption": char_prompt,
+                "centers": [{"x": 0.5, "y": 0.5}],
+            })
+            v4_neg_char_captions.append({
+                "char_caption": char_uc,
+                "centers": [{"x": 0.5, "y": 0.5}],
+            })
+
         return {
-            "input": prompt,
+            "input": base_caption,
             "model": self.settings.model,
             "action": "generate",
             "parameters": {
-                "steps": self.settings.steps,
-                "height": self.settings.height,
+                "params_version": 4,
                 "width": self.settings.width,
+                "height": self.settings.height,
                 "scale": self.settings.scale,
-                "uncond_scale": self.settings.uncond_scale,
-                "cfg_rescale": self.settings.guidance_rescale,
-                "seed": actual_seed,
+                "sampler": self.settings.sampler,
+                "steps": self.settings.steps,
                 "n_samples": self.settings.n_samples,
-                "noise_schedule": self.settings.noise_schedule,
+                "ucPresetId": "none",
+                "qualityPresetId": "none",
+                "autoSmea": False,
+                "dynamic_thresholding": False,
+                "controlnet_strength": 1,
+                "legacy": False,
+                "add_original_image": True,
+                "cfg_rescale": self.settings.guidance_rescale,
                 "legacy_v3_extend": False,
-                "reference_information_extracted_multiple": [],
-                "reference_strength_multiple": [],
+                "use_coords": False,
+                "legacy_uc": False,
+                "normalize_reference_strength_multiple": True,
+                "inpaintImg2ImgStrength": 1,
+                "seed": actual_seed,
+                "characterPrompts": character_prompts,
+                "straight_alpha": True,
+                "tag_hint_qt": 0,
+                "tag_hint_uc_preset": 0,
                 "v4_prompt": {
                     "caption": {
-                        "base_caption": prompt,
-                        "char_captions": [],
+                        "base_caption": base_caption,
+                        "char_captions": v4_char_captions,
                     },
                     "use_coords": False,
                     "use_order": True,
-                    "legacy_uc": False,
                 },
                 "v4_negative_prompt": {
                     "caption": {
-                        "base_caption": negative_prompt,
-                        "char_captions": [],
+                        "base_caption": base_negative,
+                        "char_captions": v4_neg_char_captions,
                     },
-                    "use_coords": False,
-                    "use_order": False,
                     "legacy_uc": False,
                 },
-                "director_reference_descriptions": [],
-                "director_reference_information_extracted": [],
-                "sampler": self.settings.sampler,
-                "controlnet_strength": 1.0,
-                "controlnet_model": None,
-                "sm": False,
-                "sm_dyn": False,
-                "skip_cfg_below_sigma": 0.0,
+                "negative_prompt": base_negative,
                 "deliberate_euler_ancestral_bug": False,
                 "prefer_brownian": True,
-                "cfg_sched_eligibility": "enable_for_post_summer_samplers",
-                "explike_fine_detail": False,
-                "minimize_sigma_inf": False,
-                "uncond_per_vibe": True,
-                "wonky_vibe_correlation": True,
-                "stream": "none",
-                "version": 1,
-                "uc": negative_prompt,
-                "negative_prompt": negative_prompt,
-                "request_type": "PromptGenerateRequest",
+                "noise_schedule": self.settings.noise_schedule,
+                "image_format": "webp",
             },
+            "use_new_shared_trial": True,
         }
 
     def generate(self, prompt: str, negative_prompt: str, output_path: Path) -> None:
@@ -423,7 +450,7 @@ class NovelAIClient:
                 "Authorization": f"Bearer {self.settings.token.strip()}",
                 "User-Agent": self.settings.user_agent.strip() or DEFAULT_USER_AGENT,
                 "Content-Type": "application/json",
-                "Accept": "application/zip, image/png, application/json",
+                "Accept": "application/zip, image/webp, image/png, application/json",
                 "Origin": "https://novelai.net",
                 "Referer": "https://novelai.net/",
             },
@@ -443,7 +470,7 @@ class NovelAIClient:
                 if not image_names:
                     raise RuntimeError("API 응답 zip에서 이미지 파일을 찾지 못했습니다.")
                 output_path.write_bytes(archive.read(image_names[0]))
-        elif body.startswith(b"\x89PNG"):
+        elif body.startswith(b"\x89PNG") or (body[:4] == b"RIFF" and body[8:12] == b"WEBP"):
             output_path.write_bytes(body)
         else:
             maybe_json = body.decode("utf-8", errors="ignore")

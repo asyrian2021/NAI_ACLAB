@@ -135,6 +135,7 @@ export function PresetsPage({
                 s.prompt_presets.push({
                   name: `새 프리셋 ${n}`,
                   base_prompt: "",
+                  base_negative: "",
                   characters: [{ prompt: "", negative: "" }],
                 }),
               );
@@ -175,20 +176,36 @@ export function PresetsPage({
                 }
               />
             </label>
-            <label>
-              베이스 프롬프트
-              <textarea
-                rows={4}
-                value={preset.base_prompt}
-                onChange={(e) =>
-                  edit(
-                    (s) =>
-                      (s.prompt_presets[editPreset].base_prompt =
-                        e.target.value),
-                  )
-                }
-              />
-            </label>
+            <div className="two-fields">
+              <label>
+                베이스 프롬프트
+                <textarea
+                  rows={4}
+                  value={preset.base_prompt}
+                  onChange={(e) =>
+                    edit(
+                      (s) =>
+                        (s.prompt_presets[editPreset].base_prompt =
+                          e.target.value),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                베이스 네거티브
+                <textarea
+                  rows={4}
+                  value={preset.base_negative ?? ""}
+                  onChange={(e) =>
+                    edit(
+                      (s) =>
+                        (s.prompt_presets[editPreset].base_negative =
+                          e.target.value),
+                    )
+                  }
+                />
+              </label>
+            </div>
             {preset.characters.map((c, i) => (
               <div className="character-editor" key={i}>
                 <div className="row spread">

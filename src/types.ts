@@ -21,6 +21,7 @@ export type Character = { prompt: string; negative: string };
 export type Preset = {
   name: string;
   base_prompt: string;
+  base_negative?: string;
   characters: Character[];
 };
 export type ImageItem = {
