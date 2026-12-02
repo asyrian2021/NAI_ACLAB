@@ -243,6 +243,32 @@ class RandomTests(unittest.TestCase):
         state.generation.artist_order='invalid'
         with self.assertRaises(ValueError):validate_state(state)
 
+    def test_artist_underscore_spaces_option(self):
+        self.assertEqual(
+            app.parse_artist_tags(['artist:foo bar', 'artist:baz_qux'], underscore_spaces=False),
+            ['artist:foo bar', 'artist:baz_qux'],
+        )
+        self.assertEqual(
+            app.parse_artist_tags(
+                ['artist:foo bar', 'artist:foo_bar', 'artist: foo  (baz)', '1.2::artist:hello world ::'],
+                underscore_spaces=True,
+            ),
+            ['artist:foo_bar', 'artist:foo_(baz)', 'artist:hello_world'],
+        )
+        cat = Category(
+            tags=['artist:alpha beta', 'artist:gamma delta'],
+            disabled_tags=['artist:gamma delta'],
+            all_artists=True,
+            underscore_spaces=True,
+        )
+        result = artist_tags_for_prompt(AppState(categories=[cat]))
+        self.assertEqual([a['tag'] for a in result], ['artist:alpha_beta'])
+        cat.underscore_spaces = False
+        cat.tags = ['artist:alpha beta', 'artist:gamma_delta']
+        cat.disabled_tags = []
+        result = artist_tags_for_prompt(AppState(categories=[cat]))
+        self.assertEqual({a['tag'] for a in result}, {'artist:alpha beta', 'artist:gamma_delta'})
+
     def test_weight_range_never_exceeds_maximum(self):
         self.assertEqual(float_range(.1,.26,.1),[.1,.2])
 

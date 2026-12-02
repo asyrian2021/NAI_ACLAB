@@ -203,8 +203,8 @@ export function GenerationPanel({
                 <div className="row spread muted">
                   <span>
                     {c.disabled_tags?.length
-                      ? `사용 ${artistCount(c.tags, c.disabled_tags)}/${artistCount(c.tags)}명`
-                      : `등록 ${artistCount(c.tags)}명`}
+                      ? `사용 ${artistCount(c.tags, c.disabled_tags, c.underscore_spaces)}/${artistCount(c.tags, [], c.underscore_spaces)}명`
+                      : `등록 ${artistCount(c.tags, [], c.underscore_spaces)}명`}
                   </span>
                   <span>
                     {c.min_weight} ~ {c.max_weight}

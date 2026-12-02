@@ -94,8 +94,11 @@ def save_incoming_state(data):
     state = state_from_dict(data)
     validate_state(state)
     for category in state.categories:
-        category.tags = parse_artist_tags(category.tags)
-        category.disabled_tags = [t for t in parse_artist_tags(category.disabled_tags) if t in category.tags]
+        category.tags = parse_artist_tags(category.tags, underscore_spaces=category.underscore_spaces)
+        category.disabled_tags = [
+            t for t in parse_artist_tags(category.disabled_tags, underscore_spaces=category.underscore_spaces)
+            if t in category.tags
+        ]
     with STATE_LOCK:
         current = load_state()
         state.history = current.history

@@ -18,6 +18,8 @@ class Category:
     all_artists: bool | None = None
     # Registered tags that are kept in the list but skipped when drawing artists.
     disabled_tags: list[str] = field(default_factory=list)
+    # Replace spaces with underscores in artist tags when enabled.
+    underscore_spaces: bool = False
 
     def __post_init__(self):
         if self.min_picks is None:
@@ -26,6 +28,7 @@ class Category:
             self.max_picks = self.min_picks
         if self.all_artists is None:
             self.all_artists = self.picks <= 0
+        self.underscore_spaces = bool(self.underscore_spaces)
 
 
 @dataclass

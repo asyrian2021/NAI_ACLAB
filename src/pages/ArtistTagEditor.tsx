@@ -9,10 +9,15 @@ type Row = { raw: string; tag: string; issue: string; off: boolean };
 
 /** Labels each row the way the engine will treat it on save. */
 function analyze(category: Category): Row[] {
-  const disabled = new Set(category.disabled_tags ?? []);
+  const underscore = !!category.underscore_spaces;
+  const disabled = new Set(
+    (category.disabled_tags ?? []).map(
+      (t) => parseArtistTag(t, underscore) || t,
+    ),
+  );
   const seen = new Set<string>();
   return category.tags.map((raw) => {
-    const tag = parseArtistTag(raw);
+    const tag = parseArtistTag(raw, underscore);
     let issue = "";
     if (!raw.trim()) issue = "빈 칸";
     else if (!tag) issue = "artist: 없음";
@@ -40,6 +45,7 @@ export function ArtistTagEditor({
 }) {
   const [bulk, setBulk] = useState(false);
   const [draft, setDraft] = useState("");
+  const underscore = !!category.underscore_spaces;
   const rows = analyze(category);
   const valid = rows.filter((r) => r.tag && r.issue !== "중복");
   const active = valid.filter((r) => !r.off).length;
@@ -51,12 +57,61 @@ export function ArtistTagEditor({
     const list = (c.disabled_tags ?? []).filter((t) => t !== tag);
     c.disabled_tags = off ? [...list, tag] : list;
   }
+  function toggleUnderscore(next: boolean) {
+    if (!next) {
+      update((c) => {
+        c.underscore_spaces = false;
+      });
+      return;
+    }
+    const prevTags = [...category.tags];
+    const prevDisabled = [...(category.disabled_tags ?? [])];
+    const seen = new Set<string>();
+    const converted: string[] = [];
+    for (const raw of prevTags) {
+      const tag = parseArtistTag(raw, true);
+      if (!tag) {
+        if (raw.trim()) converted.push(raw);
+        continue;
+      }
+      if (!seen.has(tag)) {
+        seen.add(tag);
+        converted.push(tag);
+      }
+    }
+    const nextDisabled = [
+      ...new Set(
+        prevDisabled
+          .map((t) => parseArtistTag(t, true))
+          .filter((t) => t && seen.has(t)),
+      ),
+    ];
+    const changed =
+      converted.length !== prevTags.length ||
+      converted.some((t, i) => t !== prevTags[i]);
+    update((c) => {
+      c.underscore_spaces = true;
+      c.tags = converted;
+      c.disabled_tags = nextDisabled;
+    });
+    if (changed) {
+      notify("작가 태그의 공백을 언더바(_)로 치환했습니다.", {
+        label: "실행 취소",
+        run: () =>
+          update((c) => {
+            c.underscore_spaces = false;
+            c.tags = prevTags;
+            c.disabled_tags = prevDisabled;
+          }),
+      });
+    }
+  }
   function add() {
     const known = new Set(rows.map((r) => r.tag || r.raw.trim()));
     const fresh: string[] = [];
     let skipped = 0;
     for (const chunk of splitArtistText(draft)) {
-      const value = parseArtistTag(chunk) || chunk;
+      const value = parseArtistTag(chunk, underscore) || chunk;
       if (known.has(value)) skipped++;
       else {
         known.add(value);
@@ -92,8 +147,14 @@ export function ArtistTagEditor({
           <button
             className="text-button"
             onClick={() => {
-              if (bulk && category.tags.some((t) => !t.trim()))
-                update((c) => (c.tags = c.tags.filter((t) => t.trim())));
+              if (bulk) {
+                update((c) => {
+                  const nonEmpty = c.tags.filter((t) => t.trim());
+                  c.tags = underscore
+                    ? nonEmpty.map((t) => parseArtistTag(t, true) || t)
+                    : nonEmpty;
+                });
+              }
               setBulk(!bulk);
             }}
           >
@@ -102,6 +163,14 @@ export function ArtistTagEditor({
           </button>
         </div>
       </div>
+      <label className="check tag-underscore-option">
+        <input
+          type="checkbox"
+          checked={underscore}
+          onChange={(e) => toggleUnderscore(e.target.checked)}
+        />
+        <span>공백을 언더바(_)로 치환</span>
+      </label>
       {bulk ? (
         <>
           <label className="bulk-label">
@@ -116,8 +185,9 @@ export function ArtistTagEditor({
             />
           </label>
           <p className="muted">
-            한 줄에 하나씩 입력하거나 가중치가 포함된 태그를 붙여넣으세요.
-            저장할 때 정리됩니다.
+            {underscore
+              ? "공백을 언더바(_)로 치환 옵션이 켜져 있어 저장할 때 공백이 _로 바뀝니다. 개별 태그마다 다르게 설정하려면 옵션을 끄세요."
+              : "한 줄에 하나씩 입력하거나 가중치가 포함된 태그를 붙여넣으세요. 입력한 공백과 언더바(_)가 그대로 유지됩니다."}
           </p>
         </>
       ) : (
@@ -158,12 +228,21 @@ export function ArtistTagEditor({
                       const value = e.target.value;
                       update((c) => {
                         c.tags[i] = value;
-                        const next = parseArtistTag(value);
+                        const next = parseArtistTag(value, underscore);
                         if (row.off) {
                           setDisabled(c, row.tag, false);
                           if (next) setDisabled(c, next, true);
                         }
                       });
+                    }}
+                    onBlur={() => {
+                      if (!underscore) return;
+                      const next = parseArtistTag(row.raw, true);
+                      if (next && next !== row.raw) {
+                        update((c) => {
+                          c.tags[i] = next;
+                        });
+                      }
                     }}
                   />
                   {row.issue && (
@@ -185,7 +264,9 @@ export function ArtistTagEditor({
                         c.tags.splice(i, 1);
                         if (
                           row.tag &&
-                          !c.tags.some((t) => parseArtistTag(t) === row.tag)
+                          !c.tags.some(
+                            (t) => parseArtistTag(t, underscore) === row.tag,
+                          )
                         )
                           setDisabled(c, row.tag, false);
                       })

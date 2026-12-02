@@ -90,6 +90,7 @@ export function ArtistsPage({
                 min_picks: 1,
                 max_picks: 1,
                 all_artists: true,
+                underscore_spaces: false,
               }),
             )
           }
@@ -229,15 +230,24 @@ export function ArtistsPage({
                     실제 추첨:{" "}
                     {Math.min(
                       c.min_picks,
-                      artistCount(c.tags, c.disabled_tags),
+                      artistCount(
+                        c.tags,
+                        c.disabled_tags,
+                        c.underscore_spaces,
+                      ),
                     )}
                     ~
                     {Math.min(
                       c.max_picks,
-                      artistCount(c.tags, c.disabled_tags),
+                      artistCount(
+                        c.tags,
+                        c.disabled_tags,
+                        c.underscore_spaces,
+                      ),
                     )}
-                    명 · 사용 {artistCount(c.tags, c.disabled_tags)}명. 매
-                    이미지마다 인원을 균등 추첨합니다.
+                    명 · 사용{" "}
+                    {artistCount(c.tags, c.disabled_tags, c.underscore_spaces)}
+                    명. 매 이미지마다 인원을 균등 추첨합니다.
                   </p>
                 </>
               )}

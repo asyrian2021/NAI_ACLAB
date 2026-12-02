@@ -223,3 +223,124 @@ test("random artist tag order mode syncs across pages, persists, and sorts previ
     });
   }, original);
 });
+
+test("underscore spaces option batch-converts tags and allows manual bulk overrides when off", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "주 메뉴" }).waitFor();
+  const original = await page.evaluate(async () => {
+    const headers = {
+      "Content-Type": "application/json",
+      "X-NAI-ACLAB-Token": (window as any).__NAI_ACLAB_TOKEN__,
+    };
+    const { state } = await (await fetch("/api/state", { headers })).json();
+    const before = {
+      categories: structuredClone(state.categories),
+      fixed_artists: structuredClone(state.generation.fixed_artists),
+    };
+    state.categories = [
+      {
+        ...state.categories[0],
+        name: "치환 테스트",
+        tags: ["artist:alpha beta", "artist:gamma delta"],
+        disabled_tags: ["artist:gamma delta"],
+        all_artists: true,
+        underscore_spaces: false,
+      },
+    ];
+    state.generation.fixed_artists = [];
+    await fetch("/api/state", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ state }),
+    });
+    return before;
+  });
+
+  await page.reload();
+  const nav = page.getByRole("navigation", { name: "주 메뉴" });
+  await nav.getByRole("button", { name: "작가", exact: true }).click();
+  const editor = page.locator(".artist-editor").first();
+  const toggle = editor.getByLabel("공백을 언더바(_)로 치환");
+  await expect(toggle).not.toBeChecked();
+
+  // Turn ON: batch-converts existing tags and preserves disabled tag state.
+  await toggle.check();
+  await expect(editor.getByLabel("작가 태그 1", { exact: true })).toHaveValue(
+    "artist:alpha_beta",
+  );
+  await expect(editor.getByLabel("작가 태그 2", { exact: true })).toHaveValue(
+    "artist:gamma_delta",
+  );
+  await expect(
+    editor.getByRole("switch", { name: "artist:gamma_delta 사용" }),
+  ).not.toBeChecked();
+
+  // Newly added tag while ON also replaces spaces with underscores.
+  await editor.getByLabel("작가 태그 추가").fill("artist:new artist");
+  await editor.getByRole("button", { name: "추가", exact: true }).click();
+  await expect(editor.getByLabel("작가 태그 3", { exact: true })).toHaveValue(
+    "artist:new_artist",
+  );
+  await expect(page.locator(".save-status")).toHaveText("자동 저장됨");
+
+  // Reload keeps option ON and converted tags.
+  await page.reload();
+  await nav.getByRole("button", { name: "작가", exact: true }).click();
+  await expect(toggle).toBeChecked();
+  await expect(editor.getByLabel("작가 태그 1", { exact: true })).toHaveValue(
+    "artist:alpha_beta",
+  );
+
+  // Turn OFF and manually mix space + underscore via "텍스트로 편집".
+  await toggle.uncheck();
+  await editor
+    .getByRole("button", { name: "텍스트로 편집", exact: true })
+    .click();
+  await editor
+    .getByRole("textbox", { name: "작가 태그", exact: true })
+    .fill("artist:alpha beta\nartist:gamma_delta");
+  await editor
+    .getByRole("button", { name: "목록으로 보기", exact: true })
+    .click();
+  await expect(page.locator(".save-status")).toHaveText("자동 저장됨");
+
+  await page.reload();
+  await nav.getByRole("button", { name: "작가", exact: true }).click();
+  await expect(toggle).not.toBeChecked();
+  await expect(editor.getByLabel("작가 태그 1", { exact: true })).toHaveValue(
+    "artist:alpha beta",
+  );
+  await expect(editor.getByLabel("작가 태그 2", { exact: true })).toHaveValue(
+    "artist:gamma_delta",
+  );
+
+  // Verify preview includes exact user-specified tags.
+  await nav.getByRole("button", { name: "작업실", exact: true }).click();
+  await page
+    .getByRole("button", { name: "프롬프트 미리보기", exact: true })
+    .click();
+  const preview = await page
+    .locator(".modal .prompt-text")
+    .first()
+    .textContent();
+  expect(preview).toContain("artist:alpha beta");
+  expect(preview).not.toContain("artist:alpha_beta");
+  await page.getByRole("button", { name: "미리보기 닫기" }).click();
+
+  await page.evaluate(async (before) => {
+    const headers = {
+      "Content-Type": "application/json",
+      "X-NAI-ACLAB-Token": (window as any).__NAI_ACLAB_TOKEN__,
+    };
+    const { state } = await (await fetch("/api/state", { headers })).json();
+    state.categories = before.categories;
+    state.generation.fixed_artists = before.fixed_artists;
+    await fetch("/api/state", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ state }),
+    });
+  }, original);
+});

@@ -16,6 +16,8 @@ export type Category = {
   all_artists: boolean;
   /** Registered but skipped when drawing artists. */
   disabled_tags?: string[];
+  /** Replace spaces with underscores in artist tags when enabled. */
+  underscore_spaces?: boolean;
 };
 export type Character = { prompt: string; negative: string };
 export type Preset = {

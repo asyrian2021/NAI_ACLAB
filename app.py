@@ -197,7 +197,7 @@ def weight_tag(tag: str, weight: float) -> str:
     return f"{weight:g}::{tag} ::"
 
 
-def parse_artist_tags(text: str | list[str]) -> list[str]:
+def parse_artist_tags(text: str | list[str], underscore_spaces: bool = False) -> list[str]:
     if isinstance(text, list):
         text = "\n".join(str(item) for item in text)
     found: list[str] = []
@@ -213,6 +213,9 @@ def parse_artist_tags(text: str | list[str]) -> list[str]:
             continue
         tag = item[start:].strip()
         tag = re.sub(r"\s*::\s*$", "", tag).strip()
+        if underscore_spaces and tag:
+            prefix, body = tag[:7], tag[7:].strip()
+            tag = prefix + re.sub(r"\s+", "_", body) if body else ""
         if tag and tag not in seen:
             seen.add(tag)
             found.append(tag)
@@ -316,8 +319,8 @@ def character_negative_prompt(common_prompt: str, preset: PromptPreset | None) -
 def random_artist_tags_for_state(state: AppState) -> list[dict]:
     result = []
     for category in state.categories:
-        disabled = set(parse_artist_tags(category.disabled_tags))
-        tags = [t for t in parse_artist_tags(category.tags) if t not in disabled]
+        disabled = set(parse_artist_tags(category.disabled_tags, underscore_spaces=category.underscore_spaces))
+        tags = [t for t in parse_artist_tags(category.tags, underscore_spaces=category.underscore_spaces) if t not in disabled]
         values = float_range(category.min_weight, category.max_weight, category.granule)
         count = len(tags) if category.all_artists else random.randint(min(category.min_picks, len(tags)), min(category.max_picks, len(tags)))
         for tag in random.sample(tags, count):

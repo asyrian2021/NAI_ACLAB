@@ -8,7 +8,7 @@ NovelAI 작가 조합을 무작위로 생성하고, 결과를 크게 감상·비
 
 ## Windows에서 실행
 
-[최신 Windows x64 설치 파일](https://github.com/asyrian2021/NAI_ACLAB/releases/latest/download/NAI-ACLAB-2.1.5-Windows-x64-setup.exe)을 내려받아 설치한 뒤 시작 메뉴의 **NAI ACLAB**을 실행합니다. [릴리스 페이지](https://github.com/asyrian2021/NAI_ACLAB/releases/latest)에서 변경 사항도 확인할 수 있습니다.
+[최신 Windows x64 설치 파일](https://github.com/asyrian2021/NAI_ACLAB/releases/latest/download/NAI-ACLAB-2.1.6-Windows-x64-setup.exe)을 내려받아 설치한 뒤 시작 메뉴의 **NAI ACLAB**을 실행합니다. [릴리스 페이지](https://github.com/asyrian2021/NAI_ACLAB/releases/latest)에서 변경 사항도 확인할 수 있습니다.
 사용자는 Python, Node.js 또는 Rust를 설치할 필요가 없습니다. WebView2가 없는 PC에서는 설치 프로그램이 런타임을 내려받습니다.
 
 Windows x64용입니다. 앱 실행 시 새 버전을 확인하고, 상단 업데이트 버튼으로 내려받아 설치할 수 있습니다.
@@ -46,6 +46,7 @@ Windows x64용입니다. 앱 실행 시 새 버전을 확인하고, 상단 업�
 
 - 작가를 균등하게 비복원 추첨합니다.
 - 범위 안의 가중치 후보를 균등하게 선택합니다. 간격이 최대값에 정확히 도달하지 않으면 최대값 이하의 마지막 후보까지 사용합니다.
+- **공백을 언더바(`_`)로 치환** 옵션을 켜면 해당 그룹의 작가 태그 공백을 일괄로 `_`로 치환합니다. 태그마다 다르게 유지하려면 옵션을 끄고 **텍스트로 편집**에서 수동으로 입력하세요.
 - 생성된 작가 태그 순서는 랜덤·가중치 오름차순·가중치 내림차순 중 선택할 수 있습니다. 같은 가중치끼리는 무작위로 배치됩니다.
 - 고정 조합은 순서와 가중치를 유지합니다.
 - 랜덤 조합 자체에는 평점·학습에 따른 확률 보정이 없습니다. 무작위이므로 같은 결과가 다시 선택될 수 있습니다. 최적의 조합을 찾으려면 **탐색** 메뉴를 사용하세요.

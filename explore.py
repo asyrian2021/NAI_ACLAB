@@ -323,8 +323,8 @@ def category(state: AppState, group: str) -> Category:
 
 
 def pool(cat: Category) -> list[str]:
-    disabled = set(app.parse_artist_tags(cat.disabled_tags))
-    return [t for t in app.parse_artist_tags(cat.tags) if t not in disabled]
+    disabled = set(app.parse_artist_tags(cat.disabled_tags, underscore_spaces=cat.underscore_spaces))
+    return [t for t in app.parse_artist_tags(cat.tags, underscore_spaces=cat.underscore_spaces) if t not in disabled]
 
 
 def grid(cat: Category) -> list[float]:

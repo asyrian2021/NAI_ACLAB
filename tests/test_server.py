@@ -83,6 +83,22 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(saved['tags'],['artist:a','artist:b','artist:c'])
         self.assertEqual(saved['disabled_tags'],['artist:b','artist:c'])
 
+    def test_underscore_spaces_option_normalizes_or_preserves_manual_tags(self):
+        state=self.request('/api/state')['state']
+        state['categories'][0]['underscore_spaces']=True
+        state['categories'][0]['tags']=['artist:alpha beta','artist:gamma delta']
+        state['categories'][0]['disabled_tags']=['artist:gamma delta']
+        saved=self.request('/api/state',{'state':state})['state']['categories'][0]
+        self.assertTrue(saved['underscore_spaces'])
+        self.assertEqual(saved['tags'],['artist:alpha_beta','artist:gamma_delta'])
+        self.assertEqual(saved['disabled_tags'],['artist:gamma_delta'])
+        state['categories'][0]['underscore_spaces']=False
+        state['categories'][0]['tags']=['artist:alpha beta','artist:gamma_delta']
+        state['categories'][0]['disabled_tags']=[]
+        saved=self.request('/api/state',{'state':state})['state']['categories'][0]
+        self.assertFalse(saved['underscore_spaces'])
+        self.assertEqual(saved['tags'],['artist:alpha beta','artist:gamma_delta'])
+
     def test_generation_checkpoints_prompt_seed_and_media(self):
         state=self.request('/api/state')['state'];state['generation']['count']=2;state['api']['width']=64;state['api']['height']=64
         job=self.request('/api/generate',{'state':state})['job_id']

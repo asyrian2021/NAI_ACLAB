@@ -147,10 +147,15 @@ export function currentRound(c: Campaign): Round | undefined {
 /** Enabled artists of a category, as the engine draws them. */
 export function categoryPool(category: Category | undefined) {
   if (!category) return [];
-  const off = new Set((category.disabled_tags || []).map(parseArtistTag));
+  const underscore = !!category.underscore_spaces;
+  const off = new Set(
+    (category.disabled_tags || []).map((t) => parseArtistTag(t, underscore)),
+  );
   return [
     ...new Set(
-      category.tags.map(parseArtistTag).filter((t) => t && !off.has(t)),
+      category.tags
+        .map((t) => parseArtistTag(t, underscore))
+        .filter((t) => t && !off.has(t)),
     ),
   ];
 }

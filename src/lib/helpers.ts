@@ -51,15 +51,21 @@ export const historyLabel = (h: AppState["history"][number]) =>
  * Mirrors the engine's `parse_artist_tags` for one chunk: strips a leading
  * `1.2::` weight and trailing `::`, and returns "" when there is no `artist:`.
  */
-export function parseArtistTag(raw: string) {
+export function parseArtistTag(raw: string, underscoreSpaces = false) {
   const item = raw.trim().replace(/^[+-]?\d+(?:\.\d+)?\s*::\s*/, "");
   const start = item.toLowerCase().indexOf("artist:");
   if (start < 0) return "";
-  return item
+  let tag = item
     .slice(start)
     .trim()
     .replace(/\s*::\s*$/, "")
     .trim();
+  if (underscoreSpaces && tag) {
+    const prefix = tag.slice(0, 7);
+    const body = tag.slice(7).trim();
+    tag = body ? prefix + body.replace(/\s+/g, "_") : "";
+  }
+  return tag;
 }
 
 /** Splits pasted text the way the engine does (commas and line breaks). */
@@ -71,11 +77,15 @@ export function splitArtistText(text: string) {
 }
 
 /** Number of distinct artists the engine will draw from (disabled ones excluded). */
-export function artistCount(tags: string[], disabled: string[] = []) {
-  const off = new Set(disabled.map(parseArtistTag));
+export function artistCount(
+  tags: string[],
+  disabled: string[] = [],
+  underscoreSpaces = false,
+) {
+  const off = new Set(disabled.map((t) => parseArtistTag(t, underscoreSpaces)));
   return new Set(
     splitArtistText(tags.join("\n"))
-      .map(parseArtistTag)
+      .map((t) => parseArtistTag(t, underscoreSpaces))
       .filter((t) => t && !off.has(t)),
   ).size;
 }
