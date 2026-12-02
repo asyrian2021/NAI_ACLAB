@@ -1,4 +1,32 @@
 /* Artist groups page */
+.artist-order-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: 16px 22px;
+  margin-bottom: 22px;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  border-radius: var(--radius-lg);
+}
+.artist-order-bar h2 {
+  margin-bottom: 4px;
+}
+.artist-order-modes {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+.artist-order-modes button {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: var(--fs-xs);
+}
 .artist-editors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

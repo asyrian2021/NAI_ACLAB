@@ -1,4 +1,28 @@
-import type { AppState, Job } from "../types";
+import type { AppState, ArtistOrder, Job } from "../types";
+
+export const artistOrderOptions: {
+  value: ArtistOrder;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "random",
+    label: "랜덤",
+    description: "추첨된 작가 태그 순서를 매번 무작위로 섞습니다.",
+  },
+  {
+    value: "weight_asc",
+    label: "가중치 오름차순",
+    description:
+      "추첨된 작가 태그를 가중치가 낮은 순서대로 정렬합니다. 같은 가중치는 무작위로 배치됩니다.",
+  },
+  {
+    value: "weight_desc",
+    label: "가중치 내림차순",
+    description:
+      "추첨된 작가 태그를 가중치가 높은 순서대로 정렬합니다. 같은 가중치는 무작위로 배치됩니다.",
+  },
+];
 
 export const imageSizes: Record<string, [number, number]> = {
   portrait: [832, 1216],

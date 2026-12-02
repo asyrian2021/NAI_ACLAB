@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { NumericInput } from "../components/NumericInput";
 import type { ShowToast } from "../hooks/useNotices";
 import type { Edit } from "../lib/actions";
-import { artistCount } from "../lib/helpers";
+import { artistCount, artistOrderOptions } from "../lib/helpers";
 import type { AppState } from "../types";
 import { ArtistTagEditor } from "./ArtistTagEditor";
 
@@ -60,6 +60,10 @@ export function ArtistsPage({
       (same && !same.disabled ? same : buttons?.[step < 0 ? 1 : 0])?.focus();
     });
   }
+  const orderMode = state.generation.artist_order ?? "random";
+  const orderInfo =
+    artistOrderOptions.find((option) => option.value === orderMode) ??
+    artistOrderOptions[0];
   return (
     <>
       <div className="page-heading">
@@ -67,9 +71,9 @@ export function ArtistsPage({
           <div className="eyebrow">ARTIST PALETTE</div>
           <h1>작가와 랜덤 조합</h1>
           <p>
-            작가는 균등하게 추첨하고, 가중치와 태그 순서도 매번 새로 정합니다.
-            그룹 순서는 화살표로 바꿀 수 있고, 탐색 메뉴의 작가 순서가 이 순서를
-            따릅니다.
+            작가는 균등하게 추첨하고 가중치는 매번 새로 정합니다. 태그 순서는
+            아래에서 고르며, 그룹 순서는 화살표로 바꿀 수 있고 탐색 메뉴의 작가
+            순서가 이 순서를 따릅니다.
           </p>
         </div>
         <button
@@ -94,6 +98,32 @@ export function ArtistsPage({
           그룹 추가
         </button>
       </div>
+      <section className="artist-order-bar" aria-label="랜덤 작가 태그 순서">
+        <div>
+          <h2>랜덤 작가 태그 순서</h2>
+          <p className="micro">{orderInfo.description}</p>
+        </div>
+        <div
+          className="artist-order-modes"
+          role="group"
+          aria-label="작가 태그 순서 선택"
+        >
+          {artistOrderOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={orderMode === option.value}
+              onClick={() =>
+                edit((s) => {
+                  s.generation.artist_order = option.value;
+                })
+              }
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </section>
       <div className="artist-editors" ref={page}>
         {state.categories.map((c, i) => (
           <section className="artist-editor" key={keys.current[i]}>

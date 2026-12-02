@@ -97,6 +97,7 @@ export type GuidanceSettings = {
   y_max: number;
   y_step: number;
 };
+export type ArtistOrder = "random" | "weight_asc" | "weight_desc";
 export type AppState = {
   guidance_test: GuidanceSettings;
   schema_version: 2;
@@ -110,6 +111,7 @@ export type AppState = {
     count: number;
     image_size: string;
     fixed_artists: Artist[];
+    artist_order?: ArtistOrder;
   };
   batting_scenes: Scene[];
   /** Scene tags defined once; each scene picks from them. */

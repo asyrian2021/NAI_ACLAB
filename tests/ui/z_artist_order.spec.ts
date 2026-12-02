@@ -93,3 +93,133 @@ test("artist groups can be reordered and keep their editors", async ({
     });
   }, original);
 });
+
+test("random artist tag order mode syncs across pages, persists, and sorts previews by weight", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "주 메뉴" }).waitFor();
+  const original = await page.evaluate(async () => {
+    const headers = {
+      "Content-Type": "application/json",
+      "X-NAI-ACLAB-Token": (window as any).__NAI_ACLAB_TOKEN__,
+    };
+    const { state } = await (await fetch("/api/state", { headers })).json();
+    const before = {
+      categories: structuredClone(state.categories),
+      fixed_artists: structuredClone(state.generation.fixed_artists),
+      artist_order: state.generation.artist_order ?? "random",
+    };
+    const base = state.categories[0];
+    state.categories = [
+      {
+        ...base,
+        name: "강한 작가",
+        tags: ["artist:heavy"],
+        disabled_tags: [],
+        min_weight: 1.5,
+        max_weight: 1.5,
+        granule: 0.1,
+        all_artists: true,
+      },
+      {
+        ...base,
+        name: "약한 작가",
+        tags: ["artist:light"],
+        disabled_tags: [],
+        min_weight: 0.4,
+        max_weight: 0.4,
+        granule: 0.1,
+        all_artists: true,
+      },
+      {
+        ...base,
+        name: "중간 작가",
+        tags: ["artist:mid"],
+        disabled_tags: [],
+        min_weight: 0.9,
+        max_weight: 0.9,
+        granule: 0.1,
+        all_artists: true,
+      },
+    ];
+    state.generation.fixed_artists = [];
+    state.generation.artist_order = "random";
+    await fetch("/api/state", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ state }),
+    });
+    return before;
+  });
+
+  await page.reload();
+  const nav = page.getByRole("navigation", { name: "주 메뉴" });
+  const orderSelect = page.getByRole("combobox", {
+    name: "태그 순서",
+    exact: true,
+  });
+  await expect(orderSelect).toHaveValue("random");
+
+  // Select ascending in Studio left panel and verify preview order.
+  await orderSelect.selectOption("weight_asc");
+  await expect(page.locator(".save-status")).toHaveText("자동 저장됨");
+  await page
+    .getByRole("button", { name: "프롬프트 미리보기", exact: true })
+    .click();
+  const ascPrompt = await page
+    .locator(".modal .prompt-text")
+    .first()
+    .textContent();
+  expect(ascPrompt!.indexOf("artist:light")).toBeLessThan(
+    ascPrompt!.indexOf("artist:mid"),
+  );
+  expect(ascPrompt!.indexOf("artist:mid")).toBeLessThan(
+    ascPrompt!.indexOf("artist:heavy"),
+  );
+  await page.getByRole("button", { name: "미리보기 닫기" }).click();
+
+  // Artists page reflects ascending and can switch to descending.
+  await nav.getByRole("button", { name: "작가", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "가중치 오름차순", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "가중치 내림차순", exact: true })
+    .click();
+  await expect(page.locator(".save-status")).toHaveText("자동 저장됨");
+
+  // Reload preserves descending across both pages and preview.
+  await page.reload();
+  await expect(orderSelect).toHaveValue("weight_desc");
+  await page
+    .getByRole("button", { name: "프롬프트 미리보기", exact: true })
+    .click();
+  const descPrompt = await page
+    .locator(".modal .prompt-text")
+    .first()
+    .textContent();
+  expect(descPrompt!.indexOf("artist:heavy")).toBeLessThan(
+    descPrompt!.indexOf("artist:mid"),
+  );
+  expect(descPrompt!.indexOf("artist:mid")).toBeLessThan(
+    descPrompt!.indexOf("artist:light"),
+  );
+  await page.getByRole("button", { name: "미리보기 닫기" }).click();
+
+  await page.evaluate(async (before) => {
+    const headers = {
+      "Content-Type": "application/json",
+      "X-NAI-ACLAB-Token": (window as any).__NAI_ACLAB_TOKEN__,
+    };
+    const { state } = await (await fetch("/api/state", { headers })).json();
+    state.categories = before.categories;
+    state.generation.fixed_artists = before.fixed_artists;
+    state.generation.artist_order = before.artist_order;
+    await fetch("/api/state", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ state }),
+    });
+  }, original);
+});

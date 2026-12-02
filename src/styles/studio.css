@@ -89,6 +89,9 @@
 .studio-generation .generate {
   margin-top: 0;
 }
+.artist-order-field {
+  margin-bottom: var(--space-4);
+}
 .category-summary {
   margin-bottom: var(--space-4);
 }

@@ -27,7 +27,7 @@ test("unified presets, global prompts, random generation, comparison and persist
     .fill("common negative");
   await page
     .getByRole("textbox", { name: "베이스 프롬프트", exact: true })
-    .fill("coastal train");
+    .fill("1girl, coastal train");
   await page
     .getByRole("textbox", { name: "캐릭터 프롬프트", exact: true })
     .fill("adult woman");
@@ -45,7 +45,7 @@ test("unified presets, global prompts, random generation, comparison and persist
   await page.getByRole("button", { name: "기본", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "베이스 프롬프트", exact: true }),
-  ).toHaveValue("coastal train");
+  ).toHaveValue("1girl, coastal train");
   await page.getByRole("button", { name: "작가", exact: true }).click();
   await page
     .getByRole("button", { name: "텍스트로 편집", exact: true })
@@ -84,9 +84,11 @@ test("unified presets, global prompts, random generation, comparison and persist
   await page
     .getByRole("button", { name: "프롬프트 미리보기", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toContainText("coastal train");
+  await expect(page.locator(".modal .prompt-text").first()).toContainText(
+    /^1girl, /,
+  );
   await expect(page.getByRole("dialog")).toContainText(
-    "common quality | adult woman",
+    "common quality, coastal train | adult woman",
   );
   await expect(page.getByRole("dialog")).toContainText(
     "common negative | character negative",

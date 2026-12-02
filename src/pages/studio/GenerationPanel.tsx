@@ -5,8 +5,8 @@ import { useFlip } from "../../hooks/useFlip";
 import { NumericInput } from "../../components/NumericInput";
 import { SeedStatus } from "../../components/SeedStatus";
 import type { Edit, Tab, Task } from "../../lib/actions";
-import { artistCount, imageSizes } from "../../lib/helpers";
-import type { AppState } from "../../types";
+import { artistCount, artistOrderOptions, imageSizes } from "../../lib/helpers";
+import type { AppState, ArtistOrder } from "../../types";
 
 /** Left studio panel: preset, size, guidance and artist setup for the next run. */
 export function GenerationPanel({
@@ -173,6 +173,25 @@ export function GenerationPanel({
           <FixedArtistList state={state} edit={edit} />
         ) : (
           <>
+            <label className="artist-order-field">
+              태그 순서
+              <select
+                value={state.generation.artist_order ?? "random"}
+                onChange={(e) =>
+                  edit(
+                    (s) =>
+                      (s.generation.artist_order = e.target
+                        .value as ArtistOrder),
+                  )
+                }
+              >
+                {artistOrderOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             {state.categories.map((c, i) => (
               <div className="category-summary" key={i}>
                 <div className="row spread">

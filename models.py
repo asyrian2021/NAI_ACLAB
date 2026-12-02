@@ -61,12 +61,20 @@ class ApiSettings:
     mock_mode: bool = True
 
 
+ARTIST_ORDER_MODES = ("random", "weight_asc", "weight_desc")
+
+
 @dataclass
 class GenerationSettings:
     preset: str = ""
     count: int = 4
     image_size: str = "portrait"
     fixed_artists: list[dict] = field(default_factory=list)
+    artist_order: str = "random"
+
+    def __post_init__(self):
+        if self.artist_order is None:
+            self.artist_order = "random"
 
 
 @dataclass
@@ -269,6 +277,8 @@ def validate_state(state: AppState):
             raise ValueError("추첨 인원은 최소 1명 이상의 정수이며 최소 ≤ 최대여야 합니다.")
     if type(state.generation.count) is not int or not 1 <= state.generation.count <= 200:
         raise ValueError("생성 매수는 1~200장이어야 합니다.")
+    if state.generation.artist_order not in ARTIST_ORDER_MODES:
+        raise ValueError("작가 태그 정렬 모드를 확인하세요.")
     if any(type(v) is not int for v in (state.api.steps, state.api.width, state.api.height)) or not 1 <= state.api.steps <= 100 or not 64 <= state.api.width <= 4096 or not 64 <= state.api.height <= 4096:
         raise ValueError("이미지 크기 또는 Steps를 확인하세요.")
     if type(state.api.seed) is not int or not -1 <= state.api.seed <= 2**32 - 1:

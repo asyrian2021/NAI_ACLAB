@@ -20,7 +20,7 @@ from queue import Queue
 from app import (APP_DIR, OUTPUT_DIR, STATE_PATH, NovelAIClient, AppState, PromptPreset,
                  artist_tags_for_prompt, character_negative_prompt, has_saved_api_token,
                  load_api_token, load_state, save_state, save_api_token, output_ref,
-                 parse_artist_tags, safe_path_name, sanitize_history_entry)
+                 parse_artist_tags, safe_path_name, sanitize_history_entry, split_base_prompt)
 from models import state_from_dict, validate_state
 from guidance import SETTING_KEYS, grid_values
 import app as engine
@@ -81,7 +81,8 @@ def selected_preset(state: AppState) -> PromptPreset | None:
 def build_prompt(state: AppState, artists_override=None):
     preset = selected_preset(state)
     artists = artist_tags_for_prompt(state) if artists_override is None else artists_override
-    chunks = [preset.base_prompt.strip() if preset else "", ", ".join(a["prompt"] for a in artists), state.quality_prompt.strip()]
+    count_tags, rest_base = split_base_prompt(preset.base_prompt if preset else "")
+    chunks = [count_tags, ", ".join(a["prompt"] for a in artists), state.quality_prompt.strip(), rest_base]
     # Keep an empty base section when only character captions are populated.
     parts = [", ".join(c for c in chunks if c)]
     if preset:

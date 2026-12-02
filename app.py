@@ -256,6 +256,51 @@ def write_placeholder_png(path: Path, title: str, width: int = 768, height: int 
     path.write_bytes(png)
 
 
+CHARACTER_COUNT_RE = re.compile(
+    r"^(?:"
+    r"\d+\+?\s*(?:girls?|boys?|others?)"
+    r"|multiple[\s_]+(?:girls|boys|others)"
+    r"|solo"
+    r"|no[\s_]+humans"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+def _strip_single_tag_wrappers(tag: str) -> str:
+    """Strip balanced outer {}, [] or complete `weight::...::` wrappers for tag matching."""
+    text = tag.strip()
+    while text:
+        weighted = re.fullmatch(r"[+-]?\d+(?:\.\d+)?\s*::\s*(.+?)\s*::", text)
+        if weighted:
+            text = weighted.group(1).strip()
+            continue
+        if len(text) >= 2 and ((text[0] == "{" and text[-1] == "}") or (text[0] == "[" and text[-1] == "]")):
+            text = text[1:-1].strip()
+            continue
+        break
+    return text
+
+
+def is_character_count_tag(tag: str) -> bool:
+    return bool(CHARACTER_COUNT_RE.fullmatch(_strip_single_tag_wrappers(tag)))
+
+
+def split_base_prompt(base_prompt: str) -> tuple[str, str]:
+    """Extract leading character-count tags (e.g. 2boys, 1girl) from the remaining base prompt."""
+    counts: list[str] = []
+    rest: list[str] = []
+    for chunk in re.split(r"[,\r\n]+", base_prompt or ""):
+        item = chunk.strip()
+        if not item:
+            continue
+        if is_character_count_tag(item):
+            counts.append(item)
+        else:
+            rest.append(item)
+    return ", ".join(counts), ", ".join(rest)
+
+
 def character_negative_prompt(common_prompt: str, preset: PromptPreset | None) -> str:
     base_negative = ", ".join(
         c for c in (common_prompt.strip(), preset.base_negative.strip() if preset else "") if c
@@ -296,15 +341,21 @@ def genes_to_artists(genes) -> list[dict]:
     return result
 
 
-def order_artist_tags(artists: list[dict]) -> list[dict]:
+def order_artist_tags(artists: list[dict], mode: str = "random") -> list[dict]:
     shuffled = list(artists)
     random.shuffle(shuffled)
+    if mode == "weight_asc":
+        shuffled.sort(key=lambda item: float(item.get("weight", 1)))
+    elif mode == "weight_desc":
+        shuffled.sort(key=lambda item: float(item.get("weight", 1)), reverse=True)
     return shuffled
 
 
 def artist_tags_for_prompt(state: AppState) -> list[dict]:
     fixed = fixed_artist_tags_for_state(state)
-    return fixed if fixed else order_artist_tags(random_artist_tags_for_state(state))
+    if fixed:
+        return fixed
+    return order_artist_tags(random_artist_tags_for_state(state), state.generation.artist_order)
 
 
 def default_state() -> AppState:
